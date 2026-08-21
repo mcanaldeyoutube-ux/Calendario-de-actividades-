@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bitácora — Calendario de hábitos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1c2b2a;
+    --paper:#f4efe4;
+    --paper-dim:#e8e0cf;
+    --line: #cfc3a4;
+    --amber:#b9722f;
+    --sage:#5c7a63;
+    --sage-dim:#dfe6dd;
+    --red:#a34632;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Space Mono', monospace;
+    min-height:100vh;
+    padding: 32px 20px 60px;
+  }
+  .app{
+    max-width: 1080px;
+    margin: 0 auto;
+  }
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap: 16px;
+    border-bottom: 1px solid #3a4c49;
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+  header.top h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 2.1rem;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+  header.top .tagline{
+    font-size: 0.78rem;
+    opacity: 0.6;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 22px;
+  }
+  @media (max-width: 860px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+  .panel{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 22px;
+  }
+  .cal-controls{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .cal-controls select, .cal-controls input[type=number]{
+    font-family: 'Space Mono', monospace;
+    font-size: 0.95rem;
+    background: var(--paper-dim);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 7px 10px;
+    color: var(--ink);
+  }
+  .cal-controls input[type=number]{ width: 84px; }
+  button{
+    font-family: 'Space Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--line);
+    background: var(--paper-dim);
+    color: var(--ink);
+    border-radius: 3px;
+    padding: 7px 12px;
+    font-size: 0.9rem;
+  }
+  button:hover{ background: var(--sage-dim); }
+  button.primary{
+    background: var(--sage);
+    color: var(--paper);
+    border-color: var(--sage);
+  }
+  button.primary:hover{ background: #4c6752; }
+  .btn-icon{ padding: 7px 11px; font-weight:bold; }
+  .spacer{ flex: 1; }
+  .month-title{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:1.3rem;
+    min-width: 170px;
+  }
+  table.cal{
+    width:100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  table.cal th{
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.55;
+    padding-bottom: 8px;
+    font-weight: 400;
+  }
+  table.cal td{
+    height: 64px;
+    vertical-align: top;
+    border: 1px solid var(--line);
+    padding: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.12s;
+  }
+  table.cal td.empty{ cursor: default; background: repeating-linear-gradient(135deg, transparent, transparent 6px, #e2d9c4 6px, #e2d9c4 7px); }
+  table.cal td:not(.empty):hover{ background: var(--sage-dim); }
+  table.cal td .num{
+    font-size: 0.78rem;
+    opacity: 0.65;
+  }
+  table.cal td.today .num{
+    background: var(--amber);
+    color: var(--paper);
+    padding: 1px 6px;
+    border-radius: 10px;
+  }
+  table.cal td.selected{
+    outline: 2px solid var(--amber);
+    outline-offset: -2px;
+    background: #efe4c8;
+  }
+  .dots{
+    position:absolute;
+    bottom: 6px;
+    left: 6px;
+    right: 6px;
+    display:flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .dots span{
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--sage);
+    display:inline-block;
+  }
+  .side-col{
+    display:flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .panel h2{
+    font-family:'Fraunces', serif;
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+    font-weight: 600;
+  }
+  .day-label{
+    font-size: 0.8rem;
+    opacity: 0.6;
+    margin-bottom: 14px;
+  }
+  .note-input{
+    display:flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .note-input input{
+    flex:1;
+    font-family: 'Space Mono', monospace;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--paper-dim);
+    color: var(--ink);
+    font-size: 0.9rem;
+  }
+  ul.notes-list{
+    list-style: none;
+    margin: 0; padding: 0;
+    display:flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  ul.notes-list li{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    background: var(--paper-dim);
+    border-left: 3px solid var(--sage);
+    padding: 8px 10px;
+    border-radius: 2px;
+    font-size: 0.9rem;
+  }
+  ul.notes-list li button{
+    border:none;
+    background:transparent;
+    color: var(--red);
+    font-size: 0.85rem;
+    padding: 2px 6px;
+  }
+  .empty-hint{
+    font-size: 0.85rem;
+    opacity: 0.55;
+    font-style: italic;
+  }
+  table.freq{
+    width:100%;
+    border-collapse: collapse;
+  }
+  table.freq th{
+    text-align:left;
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.55;
+    padding-bottom: 8px;
+    font-weight: 400;
+  }
+  table.freq td{
+    padding: 8px 6px;
+    border-top: 1px solid var(--line);
+    font-size: 0.86rem;
+    vertical-align: top;
+  }
+  .freq-value{
+    color: var(--amber);
+    font-weight: 700;
+  }
+  .freq-count{
+    opacity: 0.55;
+    font-size: 0.78rem;
+  }
+  .freq-history{
+    opacity: 0.5;
+    font-size: 0.72rem;
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+  footer.note{
+    text-align:center;
+    font-size: 0.72rem;
+    opacity: 0.4;
+    margin-top: 34px;
+    letter-spacing: 0.03em;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div>
+      <h1>Bitácora</h1>
+      <div class="tagline">Calendario de hábitos y su cadencia</div>
+    </div>
+  </header>
+
+  <div class="layout">
+
+    <section class="panel">
+      <div class="cal-controls">
+        <button class="btn-icon" id="prevMonth">←</button>
+        <select id="monthSelect"></select>
+        <input type="number" id="yearInput" />
+        <button class="btn-icon" id="nextMonth">→</button>
+        <div class="spacer"></div>
+        <button id="todayBtn">Hoy</button>
+      </div>
+      <table class="cal">
+        <thead>
+          <tr>
+            <th>Lun</th><th>Mar</th><th>Mié</th><th>Jue</th><th>Vie</th><th>Sáb</th><th>Dom</th>
+          </tr>
+        </thead>
+        <tbody id="calBody"></tbody>
+      </table>
+    </section>
+
+    <aside class="side-col">
+      <div class="panel">
+        <h2>Anotar día</h2>
+        <div class="day-label" id="dayLabel">Selecciona un día del calendario</div>
+        <div class="note-input">
+          <input type="text" id="noteText" placeholder="Ej: me ducho" disabled />
+          <button class="primary" id="addNoteBtn" disabled>Añadir</button>
+        </div>
+        <ul class="notes-list" id="notesList"></ul>
+      </div>
+
+      <div class="panel">
+        <h2>Cadencia de hábitos</h2>
+        <div id="freqWrap">
+          <div class="empty-hint">Aún no hay suficientes anotaciones repetidas.</div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer class="note">los datos se guardan automáticamente en este dispositivo</footer>
+</div>
+
+<script>
+const MONTHS = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const STORAGE_KEY = "calendar-notes-v1";
+
+let notes = {};              // { "YYYY-MM-DD": ["texto1","texto2"] }
+let currentYear, currentMonth;   // month: 0-11
+let selectedDate = null;
+
+const todayObj = new Date();
+currentYear = todayObj.getFullYear();
+currentMonth = todayObj.getMonth();
+
+const monthSelect = document.getElementById('monthSelect');
+const yearInput = document.getElementById('yearInput');
+const calBody = document.getElementById('calBody');
+const dayLabel = document.getElementById('dayLabel');
+const noteText = document.getElementById('noteText');
+const addNoteBtn = document.getElementById('addNoteBtn');
+const notesList = document.getElementById('notesList');
+const freqWrap = document.getElementById('freqWrap');
+
+MONTHS.forEach((m, i) => {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = m.charAt(0).toUpperCase() + m.slice(1);
+  monthSelect.appendChild(opt);
+});
+
+function pad(n){ return n < 10 ? '0'+n : ''+n; }
+function dateKey(y,m,d){ return `${y}-${pad(m+1)}-${pad(d)}`; }
+
+async function loadNotes(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    if(res && res.value){
+      notes = JSON.parse(res.value);
+    }
+  }catch(e){
+    notes = {};
+  }
+}
+
+async function saveNotes(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(notes), false);
+  }catch(e){
+    console.error('No se pudo guardar', e);
+  }
+}
+
+function renderControls(){
+  monthSelect.value = currentMonth;
+  yearInput.value = currentYear;
+}
+
+function renderCalendar(){
+  calBody.innerHTML = '';
+  const firstDay = new Date(currentYear, currentMonth, 1);
+  // Monday = 0 ... Sunday = 6
+  let startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  let cells = [];
+  for(let i=0; i<startOffset; i++){ cells.push(null); }
+  for(let d=1; d<=daysInMonth; d++){ cells.push(d); }
+  while(cells.length % 7 !== 0){ cells.push(null); }
+
+  const isRealToday = (d) => d && currentYear === todayObj.getFullYear() && currentMonth === todayObj.getMonth() && d === todayObj.getDate();
+
+  for(let row=0; row<cells.length/7; row++){
+    const tr = document.createElement('tr');
+    for(let col=0; col<7; col++){
+      const d = cells[row*7+col];
+      const td = document.createElement('td');
+      if(d === null){
+        td.classList.add('empty');
+      } else {
+        const key = dateKey(currentYear, currentMonth, d);
+        const num = document.createElement('div');
+        num.className = 'num';
+        num.textContent = d;
+        if(isRealToday(d)) td.classList.add('today');
+        if(selectedDate === key) td.classList.add('selected');
+        td.appendChild(num);
+
+        const dayNotes = notes[key] || [];
+        if(dayNotes.length){
+          const dots = document.createElement('div');
+          dots.className = 'dots';
+          const max = Math.min(dayNotes.length, 6);
+          for(let i=0;i<max;i++){
+            const s = document.createElement('span');
+            dots.appendChild(s);
+          }
+          td.appendChild(dots);
+        }
+        td.addEventListener('click', () => selectDay(key));
+      }
+      tr.appendChild(td);
+    }
+    calBody.appendChild(tr);
+  }
+}
+
+function selectDay(key){
+  selectedDate = key;
+  const [y,m,d] = key.split('-').map(Number);
+  const dateObj = new Date(y, m-1, d);
+  const weekday = dateObj.toLocaleDateString('es-ES', { weekday: 'long' });
+  dayLabel.textContent = `${weekday.charAt(0).toUpperCase()+weekday.slice(1)}, ${d} de ${MONTHS[m-1]} de ${y}`;
+  noteText.disabled = false;
+  addNoteBtn.disabled = false;
+  noteText.value = '';
+  renderCalendar();
+  renderNotesList();
+}
+
+function renderNotesList(){
+  notesList.innerHTML = '';
+  if(!selectedDate){ return; }
+  const list = notes[selectedDate] || [];
+  if(list.length === 0){
+    const hint = document.createElement('div');
+    hint.className = 'empty-hint';
+    hint.textContent = 'Sin anotaciones este día.';
+    notesList.appendChild(hint);
+    return;
+  }
+  list.forEach((text, idx) => {
+    const li = document.createElement('li');
+    const span = document.createElement('span');
+    span.textContent = text;
+    const btn = document.createElement('button');
+    btn.textContent = '✕';
+    btn.title = 'Eliminar';
+    btn.addEventListener('click', () => removeNote(idx));
+    li.appendChild(span);
+    li.appendChild(btn);
+    notesList.appendChild(li);
+  });
+}
+
+async function addNote(){
+  const text = noteText.value.trim();
+  if(!text || !selectedDate) return;
+  if(!notes[selectedDate]) notes[selectedDate] = [];
+  notes[selectedDate].push(text);
+  noteText.value = '';
+  await saveNotes();
+  renderCalendar();
+  renderNotesList();
+  renderFrequency();
+}
+
+async function removeNote(idx){
+  if(!selectedDate) return;
+  notes[selectedDate].splice(idx, 1);
+  if(notes[selectedDate].length === 0) delete notes[selectedDate];
+  await saveNotes();
+  renderCalendar();
+  renderNotesList();
+  renderFrequency();
+}
+
+function computeFrequencies(){
+  const groups = {}; // key(lowercase) -> {display, dates:[]}
+  Object.keys(notes).sort().forEach(key => {
+    notes[key].forEach(text => {
+      const norm = text.trim().toLowerCase();
+      if(!norm) return;
+      if(!groups[norm]) groups[norm] = { display: text.trim(), dates: [] };
+      groups[norm].dates.push(key);
+    });
+  });
+
+  const results = [];
+  Object.values(groups).forEach(g => {
+    const dates = g.dates.slice().sort();
+    const count = dates.length;
+    let avg = null;
+    if(count >= 2){
+      let gaps = [];
+      for(let i=1;i<dates.length;i++){
+        const d1 = new Date(dates[i-1]);
+        const d2 = new Date(dates[i]);
+        gaps.push((d2 - d1) / (1000*60*60*24));
+      }
+      avg = gaps.reduce((a,b)=>a+b,0) / gaps.length;
+    }
+    results.push({ text: g.display, count, avg, last: dates[dates.length-1], dates });
+  });
+
+  results.sort((a,b) => {
+    if(a.avg === null && b.avg === null) return b.count - a.count;
+    if(a.avg === null) return 1;
+    if(b.avg === null) return -1;
+    return a.avg - b.avg;
+  });
+  return results;
+}
+
+function formatAvg(avg){
+  const rounded = Math.round(avg * 2) / 2; // redondeo al 0.5 más cercano
+  if(Number.isInteger(rounded)) return String(rounded);
+  return String(rounded).replace('.', ',');
+}
+
+function renderFrequency(){
+  const results = computeFrequencies();
+  if(results.length === 0){
+    freqWrap.innerHTML = '<div class="empty-hint">Aún no hay anotaciones.</div>';
+    return;
+  }
+
+  const withAvg = results.filter(r => r.avg !== null);
+  const withoutAvg = results.filter(r => r.avg === null);
+
+  let html = '';
+  if(withAvg.length){
+    html += '<table class="freq"><thead><tr><th>Hábito</th><th>Cadencia</th></tr></thead><tbody>';
+    withAvg.forEach(r => {
+      const roundedAvg = Math.round(r.avg * 2) / 2;
+      html += `<tr><td>${escapeHtml(r.text)}<div class="freq-count">${r.count} veces registrado, última vez ${formatDate(r.last)}</div>${historyHtml(r.dates)}</td>` +
+              `<td><span class="freq-value">cada ${formatAvg(r.avg)}</span> día${roundedAvg === 1 ? '' : 's'}</td></tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  if(withoutAvg.length){
+    html += `<table class="freq" style="margin-top:${withAvg.length ? 14 : 0}px;"><tbody>`;
+    withoutAvg.forEach(r => {
+      html += `<tr><td>${escapeHtml(r.text)}<div class="freq-count">Lo has hecho una vez en tu vida, el ${formatDate(r.last)}</div></td>` +
+              `<td><span class="freq-value">única vez</span></td></tr>`;
+    });
+    html += '</tbody></table>';
+  }
+  freqWrap.innerHTML = html;
+}
+
+function historyHtml(dates){
+  if(!dates || dates.length < 2) return '';
+  const items = dates.slice().sort().map(d => formatDate(d)).join(', ');
+  return `<div class="freq-history">Fechas: ${items}</div>`;
+}
+
+function formatDate(key){
+  const [y,m,d] = key.split('-').map(Number);
+  return `${d}/${m}/${y}`;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function goToMonth(y, m){
+  currentYear = y;
+  currentMonth = m;
+  renderControls();
+  renderCalendar();
+}
+
+document.getElementById('prevMonth').addEventListener('click', () => {
+  let m = currentMonth - 1, y = currentYear;
+  if(m < 0){ m = 11; y--; }
+  goToMonth(y, m);
+});
+document.getElementById('nextMonth').addEventListener('click', () => {
+  let m = currentMonth + 1, y = currentYear;
+  if(m > 11){ m = 0; y++; }
+  goToMonth(y, m);
+});
+document.getElementById('todayBtn').addEventListener('click', () => {
+  goToMonth(todayObj.getFullYear(), todayObj.getMonth());
+  selectDay(dateKey(todayObj.getFullYear(), todayObj.getMonth(), todayObj.getDate()));
+});
+monthSelect.addEventListener('change', () => goToMonth(currentYear, parseInt(monthSelect.value)));
+yearInput.addEventListener('change', () => goToMonth(parseInt(yearInput.value) || currentYear, currentMonth));
+addNoteBtn.addEventListener('click', addNote);
+noteText.addEventListener('keydown', (e) => { if(e.key === 'Enter') addNote(); });
+
+async function init(){
+  await loadNotes();
+  renderControls();
+  renderCalendar();
+  renderFrequency();
+}
+init();
+</script>
+</body>
+</html>
